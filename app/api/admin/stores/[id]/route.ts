@@ -1,0 +1,25 @@
+import { type NextRequest, NextResponse } from "next/server"
+import { sql } from "@/lib/db"
+import { getSession } from "@/lib/auth"
+
+type Params = {
+  params: Promise<{ id: string }>
+}
+
+export async function DELETE(request: NextRequest, { params }: Params) {
+  try {
+    const user = await getSession()
+    if (!user || user.role !== "system_admin") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    const { id } = await params
+
+    await sql`DELETE FROM stores WHERE id = ${id}`
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("[v0] Admin delete store error:", error)
+    return NextResponse.json({ error: "Failed to delete store" }, { status: 500 })
+  }
+}
